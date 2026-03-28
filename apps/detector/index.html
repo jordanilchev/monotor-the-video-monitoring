@@ -8,8 +8,17 @@
 </head>
 <body>
   <header>
-    <h1>Live Stream Freeze Detector</h1>
-    <p class="subtitle">Monitor any HLS or video stream for freeze, no-signal, or camera cover events</p>
+    <div class="header-title">
+      <h1>Live Stream Freeze Detector</h1>
+      <p class="subtitle">Monitor any HLS or video stream for freeze, no-signal, or camera cover events</p>
+    </div>
+    <section id="status-panel" class="status-idle">
+      <div class="status-icon" id="status-icon">⏸</div>
+      <div class="status-body">
+        <div class="status-text" id="status-text">Idle — enter a URL to begin</div>
+        <div class="status-sub" id="status-sub"></div>
+      </div>
+    </section>
   </header>
 
   <main>
@@ -24,13 +33,6 @@
         <button id="btn-sample" class="btn-sample" title="Use sample URL">↗</button>
         <span class="sample-url-label">https://archive.evideo.bg/le20260222/device-recordings/tour1/real/233900044/le20260222_real_102897_233900044_20260222_200022_96.mp4</span>
       </div>
-    </section>
-
-    <!-- Status Panel -->
-    <section id="status-panel" class="status-idle">
-      <div class="status-icon" id="status-icon">⏸</div>
-      <div class="status-text" id="status-text">Idle — enter a URL to begin</div>
-      <div class="status-sub" id="status-sub"></div>
     </section>
 
     <!-- Stream Preview + Canvas (hidden) -->
@@ -118,6 +120,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.15"></script>
+  <script src="detection-core.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -306,6 +306,10 @@ const server = http.createServer(async (req, res) => {
       serveFile(res, path.join(__dirname, 'public', 'poc.html'), 'text/html; charset=utf-8');
       return;
     }
+    if (req.method === 'GET' && url.endsWith('.js')) {
+      serveFile(res, path.join(__dirname, 'public', path.basename(url)), 'application/javascript; charset=utf-8');
+      return;
+    }
 
     // CORS proxy
     if (url.startsWith('/proxy/')) {
