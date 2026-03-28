@@ -19,7 +19,17 @@ flowchart LR
 
 ## Usage
 
-### Serve locally
+### Via coordinator (recommended for local dev)
+
+When the coordinator is running, the detector is served at:
+
+```text
+http://localhost:3000/inspect
+```
+
+No extra processes needed — the coordinator's `/proxy/*` route handles CORS.
+
+### Standalone
 
 ```sh
 # Requires the CORS proxy if the stream is cross-origin
@@ -31,15 +41,16 @@ Then open `http://localhost:8787`.
 
 ### Stream URL
 
-Paste an `.m3u8` URL directly, or use the proxy prefix for cross-origin streams:
+Paste an `.mp4` or `.m3u8` URL directly, or use the proxy prefix for cross-origin streams:
 
-```
-http://localhost:8788/real/123456/stream.m3u8
+```text
+http://localhost:3000/proxy/le20260222/live-recordings/tour1/real/123456/stream.mp4
 ```
 
 ## CORS proxy (`proxy.js`)
 
-Forwards all requests to `https://archive.evideo.bg` with permissive CORS headers so the browser can read canvas pixel data.
+Standalone proxy — only needed when running the detector without the coordinator.
+Forwards all requests to `https://archive.evideo.bg` with permissive CORS headers.
 
 ```sh
 node proxy.js

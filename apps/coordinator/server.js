@@ -8,7 +8,8 @@ const { DatabaseSync } = require('node:sqlite');
 
 // ── DB ────────────────────────────────────────────────────────────────────────
 
-const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'data', 'streams.db');
+const DB_PATH      = process.env.DB_PATH      || path.join(__dirname, 'data', 'streams.db');
+const DETECTOR_DIR = process.env.DETECTOR_DIR || path.join(__dirname, '../detector');
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA journal_mode = WAL');
@@ -306,6 +307,21 @@ const server = http.createServer(async (req, res) => {
       serveFile(res, path.join(__dirname, 'public', 'poc.html'), 'text/html; charset=utf-8');
       return;
     }
+    if (req.method === 'GET' && url === '/inspect') {
+      res.writeHead(301, { Location: '/inspect/' }); res.end(); return;
+    }
+    if (req.method === 'GET' && url === '/inspect/') {
+      serveFile(res, path.join(DETECTOR_DIR, 'index.html'), 'text/html; charset=utf-8');
+      return;
+    }
+    if (req.method === 'GET' && url.startsWith('/inspect/') && url.endsWith('.js')) {
+      serveFile(res, path.join(DETECTOR_DIR, path.basename(url)), 'application/javascript; charset=utf-8');
+      return;
+    }
+    if (req.method === 'GET' && url === '/inspect/style.css') {
+      serveFile(res, path.join(DETECTOR_DIR, 'style.css'), 'text/css; charset=utf-8');
+      return;
+    }
     if (req.method === 'GET' && url.endsWith('.js')) {
       serveFile(res, path.join(__dirname, 'public', path.basename(url)), 'application/javascript; charset=utf-8');
       return;
@@ -329,6 +345,10 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url === '/api/flagged') {
       handleFlagged(req, res); return;
+    }
+    if (req.method === 'GET' && url === '/api/streams/count') {
+      const { count } = db.prepare('SELECT COUNT(*) AS count FROM streams').get();
+      json(res, 200, { count }); return;
     }
     if (req.method === 'POST' && url === '/api/streams') {
       await handleStreamsUpload(req, res); return;

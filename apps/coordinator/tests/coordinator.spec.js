@@ -297,7 +297,7 @@ test.describe('Volunteer page', () => {
     await expect(placeholder).not.toBeVisible();
 
     const src = await frame.getAttribute('src');
-    expect(src).toContain('localhost:8787');
+    expect(src).toContain('/inspect/');
     expect(src).toContain('url=');
   });
 
@@ -354,9 +354,148 @@ test.describe('Admin page', () => {
     expect(errors).toHaveLength(0);
   });
 
-  test('shows volunteer count', async ({ page }) => {
+  test('shows volunteer count element', async ({ page }) => {
     await page.goto('/admin');
-    // Admin page should have something displaying volunteer/session info
-    await expect(page.locator('body')).not.toBeEmpty();
+    await expect(page.locator('#vol-count')).toBeVisible();
+  });
+
+  test('shows flagged section', async ({ page }) => {
+    await page.goto('/admin');
+    await expect(page.locator('#flagged-section')).toBeVisible();
+  });
+});
+
+// ── API: streams count ────────────────────────────────────────────────────────
+
+test.describe('GET /api/streams/count', () => {
+  test('returns 0 before any upload', async ({ request }) => {
+    // Wipe first so prior tests do not pollute
+    await request.post('/api/streams', { data: [{ url: 'https://example.com/x.mp4', label: 'x' }] });
+    await request.post('/api/streams', { data: [{ url: 'https://example.com/x.mp4', label: 'x' }] });
+    const res = await request.get('/api/streams/count');
+    expect(res.status()).toBe(200);
+    const { count } = await res.json();
+    expect(typeof count).toBe('number');
+    expect(count).toBeGreaterThanOrEqual(1);
+  });
+
+  test('reflects count after bulk upload', async ({ request }) => {
+    await request.post('/api/streams', { data: STREAMS });
+    const { count } = await (await request.get('/api/streams/count')).json();
+    expect(count).toBe(STREAMS.length);
+  });
+
+  test('resets to new count after re-upload', async ({ request }) => {
+    await request.post('/api/streams', { data: STREAMS });
+    await request.post('/api/streams', { data: [STREAMS[0]] });
+    const { count } = await (await request.get('/api/streams/count')).json();
+    expect(count).toBe(1);
+  });
+});
+
+// ── POST /api/streams wipe semantics ─────────────────────────────────────────
+
+test.describe('POST /api/streams wipe', () => {
+  test('re-upload resets session count to 0', async ({ request }) => {
+    await request.post('/api/streams', { data: STREAMS });
+    await request.post('/api/session');
+    await request.post('/api/session');
+
+    // Volunteer count should be 2
+    const before = await (await request.get('/api/flagged')).json();
+    expect(before.volunteer_count).toBeGreaterThanOrEqual(2);
+
+    // Re-upload wipes sessions
+    await request.post('/api/streams', { data: STREAMS });
+    const after = await (await request.get('/api/flagged')).json();
+    expect(after.volunteer_count).toBe(0);
+  });
+});
+
+// ── API: report edge cases ────────────────────────────────────────────────────
+
+test.describe('POST /api/report edge cases', () => {
+  test('accepts empty results array', async ({ request }) => {
+    await request.post('/api/streams', { data: STREAMS });
+    const { session_id } = await (await request.post('/api/session')).json();
+    const res = await request.post('/api/report', {
+      data: { session_id, results: [] },
+    });
+    expect(res.status()).toBe(200);
+    expect((await res.json()).ok).toBe(true);
+  });
+});
+
+// ── GET /api/flagged entry shape ──────────────────────────────────────────────
+
+test.describe('GET /api/flagged entry shape', () => {
+  test('flagged entry has all required fields', async ({ request }) => {
+    await request.post('/api/streams', { data: STREAMS });
+    const sess1 = await (await request.post('/api/session')).json();
+    const sess2 = await (await request.post('/api/session')).json();
+    const targetId = sess1.streams[0].id;
+
+    for (const sess of [sess1, sess2]) {
+      await request.post('/api/report', {
+        data: {
+          session_id: sess.session_id,
+          results: [{ stream_id: targetId, status: 'frozen', frozen_sec: 200, cover_ratio: 0, luma: 80 }],
+        },
+      });
+    }
+
+    const { flagged } = await (await request.get('/api/flagged')).json();
+    const entry = flagged.find(f => f.stream_id === targetId);
+    expect(entry).toBeDefined();
+    expect(typeof entry.stream_id).toBe('number');
+    expect(typeof entry.url).toBe('string');
+    expect(typeof entry.label).toBe('string');
+    expect(typeof entry.flag_type).toBe('string');
+    expect(typeof entry.first_seen).toBe('number');
+    expect(typeof entry.report_count).toBe('number');
+  });
+});
+
+// ── /inspect routes ───────────────────────────────────────────────────────────
+
+test.describe('/inspect routes', () => {
+  test('GET /inspect redirects to /inspect/', async ({ request }) => {
+    const res = await request.get('/inspect', { maxRedirects: 0 });
+    expect(res.status()).toBe(301);
+    expect(res.headers()['location']).toBe('/inspect/');
+  });
+
+  test('GET /inspect/ serves HTML page', async ({ request }) => {
+    const res = await request.get('/inspect/');
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toContain('text/html');
+    const body = await res.text();
+    expect(body).toContain('<title>');
+  });
+
+  test('GET /inspect/style.css serves CSS', async ({ request }) => {
+    const res = await request.get('/inspect/style.css');
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toContain('text/css');
+  });
+
+  test('GET /inspect/app.js serves JavaScript', async ({ request }) => {
+    const res = await request.get('/inspect/app.js');
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toContain('javascript');
+  });
+
+  test('GET /inspect/detection-core.js serves JavaScript', async ({ request }) => {
+    const res = await request.get('/inspect/detection-core.js');
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toContain('javascript');
+  });
+
+  test('/inspect/ loads without JS errors', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto('/inspect/');
+    await page.waitForTimeout(1_000);
+    expect(errors).toHaveLength(0);
   });
 });

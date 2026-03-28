@@ -78,16 +78,6 @@ header h1 { font-size: 15px; font-weight: 600; color: #fff; }
   background: #111;
 }
 
-#inspect-header {
-  padding: 8px 12px;
-  font-size: 11px;
-  color: #555;
-  border-bottom: 1px solid #2a2a2a;
-  flex-shrink: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 #inspect-placeholder {
   flex: 1;
@@ -222,7 +212,7 @@ header h1 { font-size: 15px; font-weight: 600; color: #fff; }
 
 <script src="detection-core.js"></script>
 <script>
-const DETECTOR_URL = 'http://localhost:8787';
+const DETECTOR_URL = '/inspect/';
 
 // ── Detection constants ───────────────────────────────────────────────────────
 const COVER_VARIANCE_THRESHOLD = 40;
@@ -355,8 +345,6 @@ function setupStream(stream) {
     card.classList.add('selected');
 
     // Load in iframe
-    document.getElementById('inspect-header').textContent =
-      escHtml(stream.label) + ' — ' + escHtml(stream.url);
     const frame = document.getElementById('inspect-frame');
     const placeholder = document.getElementById('inspect-placeholder');
     placeholder.style.display = 'none';

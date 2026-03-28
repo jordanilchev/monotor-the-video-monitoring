@@ -6,7 +6,7 @@ Volunteers open a browser tab and silently watch multiple polling-station stream
 
 ## Architecture
 
-```
+```text
 apps/
   coordinator/   Node.js API server + volunteer page + admin dashboard
   scraper/       Playwright CLI — extracts stream URLs from evideo.bg
@@ -34,48 +34,61 @@ flowchart TD
 3. **Report** — volunteers POST detection results to the coordinator every ~10 s. The server aggregates reports; streams flagged by ≥2 volunteers in the last 5 minutes surface in the admin view.
 4. **Inspect** — any card in the volunteer page has an `↗ inspect` link that opens the standalone detector at the exact stream and video timestamp, showing frame-accurate wall-clock recording time extracted from the filename.
 
-## Quick start
+## Local development
+
+### One-time setup
 
 ```sh
 pnpm install
-
-# 1. Scrape stream URLs for an election
-pnpm scrape https://evideo.bg/le20260222/index.html > streams.json
-
-# 2. Start the coordinator server (default port 3000)
-pnpm start
-
-# 3. Upload the scraped streams
-curl -X POST http://localhost:3000/api/streams \
-  -H 'Content-Type: application/json' \
-  -d @streams.json
-
-# 4. Open the volunteer page
-open http://localhost:3000
-
-# 5. Open the admin dashboard
-open http://localhost:3000/admin
+pnpm --filter scraper exec playwright install chromium
 ```
 
-To use the standalone detector independently:
+### Start everything
 
 ```sh
-cd apps/detector
-node proxy.js &        # CORS proxy on port 8788
-npx serve -l 8787 .   # serve index.html on port 8787
-open http://localhost:8787
+pnpm dev      # coordinator on :3000, with --watch hot-reload
+pnpm seed     # load the pre-scraped sample streams (requires server running)
+```
+
+All three UIs are served from the same origin — no extra processes:
+
+| URL | Description |
+| --- | ----------- |
+| `http://localhost:3000` | Volunteer monitoring page |
+| `http://localhost:3000/admin` | Admin dashboard |
+| `http://localhost:3000/inspect` | Single-stream freeze/cover detector |
+
+`pnpm dev` uses `node --watch` (Node 22 built-in), so the server restarts automatically on any file change. No nodemon required.
+
+The detector's CORS proxy is the coordinator's own `/proxy/*` route — no separate proxy process needed.
+
+### Seed options
+
+```sh
+pnpm seed                                          # default: apps/scraper/streams_tour1_live.json
+node scripts/seed.js apps/scraper/streams.json     # custom file
+PORT=4000 node scripts/seed.js                     # custom port
+```
+
+### Scrape fresh streams
+
+```sh
+pnpm scrape https://evideo.bg/le20260222/index.html > apps/scraper/streams.json
+pnpm seed apps/scraper/streams.json
 ```
 
 ## Root scripts
 
 | Command | Description |
-|---------|-------------|
-| `pnpm start` | Start the coordinator server |
+| ------- | ----------- |
+| `pnpm dev` | Start coordinator with hot-reload (`node --watch`) |
+| `pnpm start` | Start coordinator (production, no watch) |
+| `pnpm seed` | Load sample streams into the running coordinator |
 | `pnpm test` | Run Playwright tests for the coordinator |
 | `pnpm scrape <url>` | Scrape stream URLs from an evideo.bg index page |
 
 ## Requirements
 
-- Node.js 22+ (uses `node:sqlite` built-in)
+- Node.js 22+ (uses `node:sqlite` and `node --watch` built-ins)
 - pnpm 9+
-- Playwright browsers: `pnpm --filter scraper exec playwright install chromium`
+- Playwright browsers (scraper only): `pnpm --filter scraper exec playwright install chromium`
