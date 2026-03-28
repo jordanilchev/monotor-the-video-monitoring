@@ -1,4 +1,4 @@
-# bg-election-dashboard
+# monitor-the-vote
 
 Crowdsourced integrity-monitoring system for Bulgarian election video streams from [evideo.bg](https://evideo.bg). Built at the **Data Science Society Bulgaria Hackathon — 28 March 2026**.
 
