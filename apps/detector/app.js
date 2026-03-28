@@ -160,6 +160,12 @@ function setStatus(state, icon, text, sub = '') {
 
 // ── Detection ──────────────────────────────────────────────────────────────
 function checkFrame() {
+  if (video.ended) {
+    // Keep all metric cards in frozen state; status was already set by 'ended' handler
+    mFrozen.closest('.metric').classList.add('breach-frozen');
+    mDiff.closest('.metric').classList.add('breach-frozen');
+    return;
+  }
   if (video.readyState < 2) return;
 
   const s = readSettings();
@@ -369,7 +375,16 @@ video.addEventListener('stalled', () => {
   if (monitoring) addLog('Stream stalled', 'warn');
 });
 video.addEventListener('ended', () => {
-  if (monitoring) addLog('Stream ended unexpectedly', 'warn');
+  if (!monitoring) return;
+  const dur = video.duration;
+  const seekTo = Number(new URLSearchParams(location.search).get('t'));
+  const beyondEnd = seekTo && dur && seekTo > dur;
+  const msg = beyondEnd
+    ? `Requested t=${seekTo}s is past stream end (duration: ${dur.toFixed(1)}s)`
+    : `Stream ended at ${dur ? dur.toFixed(1) + 's' : '?'}`;
+  addLog(msg, 'alert');
+  setStatus('frozen', '🥶', '🚨 STREAM ENDED', msg);
+  sendNotif('🚨 Stream Ended', msg);
 });
 
 // ── Controls ───────────────────────────────────────────────────────────────
