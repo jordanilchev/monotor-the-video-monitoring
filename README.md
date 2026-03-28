@@ -17,22 +17,22 @@ apps/
 flowchart TD
     S[scraper\nPlaywright CLI] -->|streams.json| C[coordinator\nNode.js :3000]
     C -->|assigns streams| V[Volunteer page\nbrowser]
-    V -->|canvas detection\nevery ~10 s| C
+    V -->|canvas detection\nevery 30 s| C
     C -->|flagged streams| A[Admin dashboard]
-    V -->|↗ inspect link| D[detector\nbrowser]
-    D -->|proxied fetch| P[CORS proxy\n/proxy or :8788]
+    V -->|click card → iframe| D[detector\niframe panel]
+    D -->|proxied fetch| P[CORS proxy\n/proxy/*]
     P --> E[archive.evideo.bg]
 ```
 
 ## How it works
 
 1. **Scrape** — the scraper visits an evideo.bg election index page (handling Cloudflare JS challenges via a real Chromium browser) and outputs a JSON list of stream URLs.
-2. **Distribute** — the coordinator assigns streams to volunteers in round-robin fashion. Each volunteer tab silently loads multiple video streams and runs canvas pixel analysis every second to detect:
-   - **Freeze** — frame has not changed for a configurable period
+2. **Distribute** — the coordinator assigns streams to volunteers in round-robin fashion. Each volunteer tab silently loads multiple video streams and runs canvas pixel analysis every 30 s to detect:
+   - **Freeze** — frame has not changed for 120 s
    - **No signal** — average frame luminance below threshold (black frame / camera off)
-   - **Camera cover** — majority of 16×9 grid cells show near-zero local variance (lens blocked)
-3. **Report** — volunteers POST detection results to the coordinator every ~10 s. The server aggregates reports; streams flagged by ≥2 volunteers in the last 5 minutes surface in the admin view.
-4. **Inspect** — any card in the volunteer page has an `↗ inspect` link that opens the standalone detector at the exact stream and video timestamp, showing frame-accurate wall-clock recording time extracted from the filename.
+   - **Camera cover** — majority of 16×9 grid cells show near-zero local variance for 30 s (lens blocked)
+3. **Report** — volunteers POST detection results to the coordinator every 30 s. The server aggregates reports; streams flagged by ≥2 volunteers in the last 5 minutes surface in the admin view.
+4. **Inspect** — clicking any card in the volunteer page loads the standalone detector in the right-side iframe panel at the exact stream and video timestamp, showing frame-accurate wall-clock recording time extracted from the filename.
 
 ## Local development
 
