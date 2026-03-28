@@ -164,14 +164,10 @@ header h1 { font-size: 15px; font-weight: 600; color: #fff; }
 .dot-error   { background: #6b7280; }
 .dot-loading { background: #a855f7; }
 
-.card-metrics { font-size: 10px; color: #666; }
-.card-inspect {
-  font-size: 10px; color: #555; text-decoration: none;
-  flex-shrink: 0;
-  padding: 1px 5px; border: 1px solid #2a2a2a; border-radius: 3px;
-  cursor: pointer;
-}
-.card-inspect:hover { color: #3b82f6; border-color: #3b82f6; }
+.card-metrics { font-size: 12px; color: #aaa; }
+
+.stream-card { cursor: pointer; }
+.stream-card:hover { border-color: #3b82f6 !important; }
 
 /* ── Overlay ──────────────────────────────────────────────────────────────── */
 #overlay {
@@ -390,15 +386,13 @@ function setupStream(stream) {
         <span class="status-dot dot-init"></span>
         <span class="status-text">initializing</span>
       </div>
-      <a class="card-inspect" href="#" title="Open in inspector">↗ inspect</a>
     </div>
     <div class="card-metrics"></div>
   `;
   state.thumbCanvas = card.querySelector('.card-thumb');
   state.thumbCtx    = state.thumbCanvas.getContext('2d');
 
-  card.querySelector('.card-inspect').addEventListener('click', function (e) {
-    e.preventDefault();
+  card.addEventListener('click', function () {
     const t = Math.floor(state.video.currentTime) || 0;
     const url = `${DETECTOR_URL}?url=${encodeURIComponent(stream.url)}&t=${t}`;
 
