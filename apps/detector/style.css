@@ -194,6 +194,9 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 }
 .metric-label { font-size: .7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
 .metric-value { font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.metric.breach-cover  { border-color: #991b1b; background: #1a0808; }
+.metric.breach-frozen { border-color: #92400e; background: #1a0e00; }
+.metric.breach-dark   { border-color: #1e3a5f; background: #080d1a; }
 
 /* Config */
 .config-panel summary {

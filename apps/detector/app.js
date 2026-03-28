@@ -214,6 +214,12 @@ function checkFrame() {
   mCover.textContent     = (coverRatio * 100).toFixed(1) + '%';
   mFrozen.textContent    = (frozenMs / 1000).toFixed(0) + 's';
 
+  // ── Metric card highlights ───────────────────────────────────────────────
+  mLuma.closest('.metric').classList.toggle('breach-dark',   luma < 20);
+  mCover.closest('.metric').classList.toggle('breach-cover', coverRatio >= coverAreaFrac);
+  mDiff.closest('.metric').classList.toggle('breach-frozen', diff !== null && diff <= s.motionThreshold);
+  mFrozen.closest('.metric').classList.toggle('breach-frozen', frozenMin >= s.freezeMin);
+
   const mediaTime = frameMediaTime !== null ? frameMediaTime : video.currentTime;
   const recStart  = parseRecordingStart(elUrl.value);
   if (recStart && mediaTime) {
