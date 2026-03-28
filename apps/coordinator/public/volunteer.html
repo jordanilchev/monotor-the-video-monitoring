@@ -139,12 +139,19 @@ header h1 { font-size: 15px; font-weight: 600; color: #fff; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.card-status-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .card-status {
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 12px;
   font-weight: 600;
+  flex: 1;
+  min-width: 0;
 }
 .status-dot {
   width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
@@ -160,7 +167,7 @@ header h1 { font-size: 15px; font-weight: 600; color: #fff; }
 .card-metrics { font-size: 10px; color: #666; }
 .card-inspect {
   font-size: 10px; color: #555; text-decoration: none;
-  align-self: flex-end; margin-top: 2px;
+  flex-shrink: 0;
   padding: 1px 5px; border: 1px solid #2a2a2a; border-radius: 3px;
   cursor: pointer;
 }
@@ -378,12 +385,14 @@ function setupStream(stream) {
   card.innerHTML = `
     <canvas class="card-thumb" width="192" height="108"></canvas>
     <div class="card-label" title="${escHtml(stream.label)}">${escHtml(stream.label)}</div>
-    <div class="card-status">
-      <span class="status-dot dot-init"></span>
-      <span class="status-text">initializing</span>
+    <div class="card-status-row">
+      <div class="card-status">
+        <span class="status-dot dot-init"></span>
+        <span class="status-text">initializing</span>
+      </div>
+      <a class="card-inspect" href="#" title="Open in inspector">↗ inspect</a>
     </div>
     <div class="card-metrics"></div>
-    <a class="card-inspect" href="#" title="Open in inspector">↗ inspect</a>
   `;
   state.thumbCanvas = card.querySelector('.card-thumb');
   state.thumbCtx    = state.thumbCanvas.getContext('2d');
