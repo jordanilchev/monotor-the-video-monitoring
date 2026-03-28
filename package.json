@@ -1,0 +1,12 @@
+{
+  "name": "bg-election-dashboard",
+  "private": true,
+  "scripts": {
+    "start": "pnpm --filter coordinator start",
+    "test": "pnpm --filter coordinator test",
+    "scrape": "pnpm --filter scraper scrape"
+  },
+"devDependencies": {
+    "@playwright/test": "^1.58.2"
+  }
+}

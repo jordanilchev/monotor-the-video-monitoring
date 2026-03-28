@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream Monitor</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: system-ui, sans-serif;
+  background: #0d0d0d;
+  color: #e0e0e0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+header {
+  background: #1a1a1a;
+  border-bottom: 1px solid #2a2a2a;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+header h1 { font-size: 15px; font-weight: 600; color: #fff; }
+#status-bar { font-size: 12px; color: #888; display: flex; gap: 16px; flex-wrap: wrap; }
+#status-bar span { display: flex; align-items: center; gap: 4px; }
+#vol-indicator { width: 8px; height: 8px; border-radius: 50%; background: #444; display: inline-block; }
+#vol-indicator.active { background: #22c55e; }
+
+/* ── Two-pane layout ──────────────────────────────────────────────────────── */
+#main-layout {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+#stream-panel {
+  width: clamp(300px, 55vw, 660px);
+  flex-shrink: 0;
+  overflow-y: auto;
+  border-right: 1px solid #2a2a2a;
+}
+
+#stream-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 12px;
+}
+
+/* ── Responsive breakpoints ───────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  #stream-panel { width: clamp(280px, 48vw, 520px); }
+  #stream-grid  { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 700px) {
+  body { height: auto; overflow: auto; }
+  #main-layout { flex-direction: column; overflow: visible; }
+  #stream-panel {
+    width: 100%;
+    flex-shrink: unset;
+    border-right: none;
+    border-bottom: 1px solid #2a2a2a;
+    overflow-y: visible;
+  }
+  #stream-grid { grid-template-columns: repeat(2, 1fr); }
+  #inspect-panel { height: 60vh; flex-shrink: 0; }
+}
+
+@media (max-width: 420px) {
+  #stream-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Inspect pane ─────────────────────────────────────────────────────────── */
+#inspect-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #111;
+}
+
+#inspect-header {
+  padding: 8px 12px;
+  font-size: 11px;
+  color: #555;
+  border-bottom: 1px solid #2a2a2a;
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#inspect-placeholder {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #333;
+  font-size: 13px;
+}
+
+#inspect-frame {
+  flex: 1;
+  border: none;
+  width: 100%;
+  display: none;
+}
+
+/* ── Stream cards ─────────────────────────────────────────────────────────── */
+.stream-card {
+  background: #1a1a1a;
+  border: 1px solid #2a2a2a;
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 0.3s;
+}
+.stream-card.ok     { border-color: #166534; background: #0a1a0a; }
+.stream-card.covered{ border-color: #991b1b; background: #1a0808; }
+.stream-card.frozen { border-color: #92400e; background: #1a0e00; }
+.stream-card.dark   { border-color: #1e3a5f; background: #080d1a; }
+.stream-card.error  { border-color: #4a1d1d; background: #120808; }
+.stream-card.selected { outline: 2px solid #3b82f6; outline-offset: -1px; }
+
+.card-thumb {
+  width: 100%;
+  aspect-ratio: 16/9;
+  border-radius: 3px;
+  background: #000;
+  display: block;
+}
+
+.card-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #ccc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+.dot-init    { background: #444; }
+.dot-ok      { background: #22c55e; }
+.dot-covered { background: #ef4444; }
+.dot-frozen  { background: #f97316; }
+.dot-dark    { background: #3b82f6; }
+.dot-error   { background: #6b7280; }
+.dot-loading { background: #a855f7; }
+
+.card-metrics { font-size: 10px; color: #666; }
+.card-inspect {
+  font-size: 10px; color: #555; text-decoration: none;
+  align-self: flex-end; margin-top: 2px;
+  padding: 1px 5px; border: 1px solid #2a2a2a; border-radius: 3px;
+  cursor: pointer;
+}
+.card-inspect:hover { color: #3b82f6; border-color: #3b82f6; }
+
+/* ── Overlay ──────────────────────────────────────────────────────────────── */
+#overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 16px; z-index: 100;
+}
+#overlay h2 { font-size: 20px; color: #fff; }
+#overlay p  { font-size: 14px; color: #aaa; text-align: center; max-width: 360px; }
+#overlay button {
+  padding: 12px 32px; background: #2563eb; color: #fff;
+  border: none; border-radius: 6px; font-size: 16px; cursor: pointer;
+}
+#overlay button:hover { background: #1d4ed8; }
+#overlay.hidden { display: none; }
+
+#loading-msg { padding: 32px; text-align: center; color: #555; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Election Stream Monitor</h1>
+  <div id="status-bar">
+    <span><span id="vol-indicator"></span> <span id="session-label">connecting…</span></span>
+    <span id="stream-count"></span>
+    <span id="last-report-label"></span>
+  </div>
+</header>
+
+<div id="main-layout">
+  <div id="stream-panel">
+    <div id="stream-grid"><p id="loading-msg">Connecting to coordinator…</p></div>
+  </div>
+
+  <div id="inspect-panel">
+    <div id="inspect-header">Click ↗ inspect on a stream card to open the detector</div>
+    <div id="inspect-placeholder">← select a stream to inspect</div>
+    <iframe id="inspect-frame" allow="autoplay"></iframe>
+  </div>
+</div>
+
+<div id="overlay">
+  <h2>Stream Monitor</h2>
+  <p>Your browser needs to autoplay muted video streams. Click Start to begin monitoring.</p>
+  <button id="start-btn">Start Monitoring</button>
+</div>
+
+<!-- Hidden video container -->
+<div id="video-container" style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden"></div>
+<!-- Hidden canvas container -->
+<div id="canvas-container" style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden"></div>
+
+<script>
+const DETECTOR_URL = 'http://localhost:8787';
+
+function parseRecordingStart(url) {
+  const m = url.match(/(\d{8})_(\d{6})/);
+  if (!m) return null;
+  const [, d, t] = m;
+  const dt = new Date(`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}T${t.slice(0,2)}:${t.slice(2,4)}:${t.slice(4,6)}`);
+  return isNaN(dt) ? null : dt;
+}
+
+// ── Detection constants ───────────────────────────────────────────────────────
+const COLS = 16, ROWS = 9;
+const COVER_VARIANCE_THRESHOLD = 40;
+const COVER_AREA_THRESHOLD = 0.50;
+const COVER_DURATION_THRESHOLD_SEC = 30;
+const FROZEN_THRESHOLD_SEC = 120;
+const DARK_THRESHOLD = 15;
+const MOTION_THRESHOLD = 5;
+const CHECK_INTERVAL_MS = 30_000;
+const REPORT_INTERVAL_MS = 30_000;
+const HEARTBEAT_INTERVAL_MS = 60_000;
+const CANVAS_W = 320, CANVAS_H = 180;
+
+// ── Detection algorithms ──────────────────────────────────────────────────────
+function computeLuminance(data) {
+  let sum = 0;
+  for (let i = 0; i < data.length; i += 4)
+    sum += (data[i] + data[i+1] + data[i+2]) / 3;
+  return sum / (data.length / 4);
+}
+
+function computeDiff(a, b) {
+  let sum = 0;
+  for (let i = 0; i < a.length; i += 4)
+    sum += (Math.abs(a[i]-b[i]) + Math.abs(a[i+1]-b[i+1]) + Math.abs(a[i+2]-b[i+2])) / 3;
+  return sum / (a.length / 4);
+}
+
+function computeCoverRatio(data, w, h) {
+  const cellW = w / COLS, cellH = h / ROWS;
+  let covered = 0;
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      const x0 = Math.floor(col * cellW), y0 = Math.floor(row * cellH);
+      const x1 = Math.floor((col+1) * cellW), y1 = Math.floor((row+1) * cellH);
+      let lumaSum = 0, lumaSumSq = 0, count = 0;
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const idx = (y * w + x) * 4;
+          const luma = 0.299*data[idx] + 0.587*data[idx+1] + 0.114*data[idx+2];
+          lumaSum += luma; lumaSumSq += luma * luma; count++;
+        }
+      }
+      const mean = lumaSum / count;
+      if ((lumaSumSq / count) - mean * mean < COVER_VARIANCE_THRESHOLD) covered++;
+    }
+  }
+  return covered / (COLS * ROWS);
+}
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let SESSION_ID = null;
+let streamStates = [];
+let autoplayBlocked = false;
+
+// ── Session init ──────────────────────────────────────────────────────────────
+async function init() {
+  let data;
+  try {
+    const res = await fetch('/api/session', { method: 'POST' });
+    data = await res.json();
+  } catch (e) {
+    document.getElementById('loading-msg').textContent = 'Failed to connect. Retrying in 10s…';
+    setTimeout(init, 10_000);
+    return;
+  }
+
+  SESSION_ID = data.session_id;
+  document.getElementById('session-label').textContent =
+    'Session ' + SESSION_ID.slice(0, 8);
+
+  const grid = document.getElementById('stream-grid');
+  grid.innerHTML = '';
+
+  for (const stream of data.streams) {
+    setupStream(stream);
+  }
+
+  document.getElementById('stream-count').textContent =
+    `Monitoring ${streamStates.length} streams`;
+
+  // Try autoplay
+  const playPromises = streamStates.map(s => s.video.play().catch(() => null));
+  const results = await Promise.allSettled(playPromises);
+  const anyBlocked = results.some(r => r.status === 'rejected');
+  if (anyBlocked) {
+    document.getElementById('overlay').classList.remove('hidden');
+    autoplayBlocked = true;
+  } else {
+    document.getElementById('overlay').classList.add('hidden');
+  }
+
+  setInterval(checkAllStreams, CHECK_INTERVAL_MS);
+  setInterval(updateThumbnails, 1_000);
+  setInterval(sendReport, REPORT_INTERVAL_MS);
+  setInterval(sendHeartbeat, HEARTBEAT_INTERVAL_MS);
+}
+
+document.getElementById('start-btn').addEventListener('click', () => {
+  streamStates.forEach(s => s.video.play().catch(() => {}));
+  document.getElementById('overlay').classList.add('hidden');
+  autoplayBlocked = false;
+});
+
+// ── Stream setup ──────────────────────────────────────────────────────────────
+function setupStream(stream) {
+  // Rewrite URL through local proxy
+  const proxiedUrl = '/proxy' + stream.url.replace(/^https?:\/\/[^/]+/, '');
+
+  const video = document.createElement('video');
+  video.muted = true;
+  video.autoplay = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  video.crossOrigin = 'anonymous';
+  video.src = proxiedUrl;
+  document.getElementById('video-container').appendChild(video);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = CANVAS_W;
+  canvas.height = CANVAS_H;
+  document.getElementById('canvas-container').appendChild(canvas);
+
+  const state = {
+    id: stream.id,
+    url: stream.url,
+    label: stream.label,
+    video,
+    canvas,
+    ctx: canvas.getContext('2d'),
+    lastFrameData: null,
+    lastChangeTime: null,
+    coverStartTime: null,
+    status: 'initializing',
+    coverRatio: 0,
+    frozenSec: 0,
+    luma: 0,
+    errorCount: 0,
+    recStart: parseRecordingStart(stream.url),
+  };
+  streamStates.push(state);
+
+  // Build card
+  const card = document.createElement('div');
+  card.className = 'stream-card';
+  card.dataset.streamId = stream.id;
+  card.innerHTML = `
+    <canvas class="card-thumb" width="192" height="108"></canvas>
+    <div class="card-label" title="${escHtml(stream.label)}">${escHtml(stream.label)}</div>
+    <div class="card-status">
+      <span class="status-dot dot-init"></span>
+      <span class="status-text">initializing</span>
+    </div>
+    <div class="card-metrics"></div>
+    <a class="card-inspect" href="#" title="Open in inspector">↗ inspect</a>
+  `;
+  state.thumbCanvas = card.querySelector('.card-thumb');
+  state.thumbCtx    = state.thumbCanvas.getContext('2d');
+
+  card.querySelector('.card-inspect').addEventListener('click', function (e) {
+    e.preventDefault();
+    const t = Math.floor(state.video.currentTime) || 0;
+    const url = `${DETECTOR_URL}?url=${encodeURIComponent(stream.url)}&t=${t}`;
+
+    // Highlight selected card
+    document.querySelectorAll('.stream-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+
+    // Load in iframe
+    document.getElementById('inspect-header').textContent =
+      escHtml(stream.label) + ' — ' + escHtml(stream.url);
+    const frame = document.getElementById('inspect-frame');
+    const placeholder = document.getElementById('inspect-placeholder');
+    placeholder.style.display = 'none';
+    frame.style.display = 'block';
+    frame.src = url;
+  });
+
+  document.getElementById('stream-grid').appendChild(card);
+}
+
+// ── Thumbnails ────────────────────────────────────────────────────────────────
+function updateThumbnails() {
+  for (const state of streamStates) {
+    if (state.video.readyState < 2 || !state.thumbCtx) continue;
+    try {
+      state.thumbCtx.drawImage(state.video, 0, 0, 192, 108);
+    } catch (e) { /* ignore taint or decode errors */ }
+  }
+}
+
+// ── Detection ─────────────────────────────────────────────────────────────────
+function checkAllStreams() {
+  const now = Date.now();
+  for (const state of streamStates) checkStream(state, now);
+}
+
+function checkStream(state, now) {
+  const { video, canvas, ctx } = state;
+
+  if (video.readyState < 2) {
+    state.status = 'loading';
+    updateCard(state);
+    return;
+  }
+
+  ctx.drawImage(video, 0, 0, CANVAS_W, CANVAS_H);
+  let imageData;
+  try {
+    imageData = ctx.getImageData(0, 0, CANVAS_W, CANVAS_H);
+  } catch (e) {
+    state.status = 'error';
+    state.errorCount++;
+    updateCard(state);
+    return;
+  }
+
+  const data = imageData.data;
+  state.luma = computeLuminance(data);
+
+  // Freeze
+  if (state.lastFrameData) {
+    if (computeDiff(state.lastFrameData, data) > MOTION_THRESHOLD)
+      state.lastChangeTime = now;
+  } else {
+    state.lastChangeTime = now;
+  }
+  state.lastFrameData = new Uint8ClampedArray(data);
+  state.frozenSec = state.lastChangeTime ? (now - state.lastChangeTime) / 1000 : 0;
+
+  // Cover
+  state.coverRatio = computeCoverRatio(data, CANVAS_W, CANVAS_H);
+  if (state.coverRatio >= COVER_AREA_THRESHOLD) {
+    if (!state.coverStartTime) state.coverStartTime = now;
+  } else {
+    state.coverStartTime = null;
+  }
+  const coverDurSec = state.coverStartTime ? (now - state.coverStartTime) / 1000 : 0;
+
+  // Recording wall-clock time
+  state.recTime = state.recStart
+    ? new Date(state.recStart.getTime() + video.currentTime * 1000)
+        .toLocaleTimeString('bg-BG', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    : null;
+
+  // Classify
+  if (state.coverRatio >= COVER_AREA_THRESHOLD && coverDurSec >= COVER_DURATION_THRESHOLD_SEC) {
+    state.status = 'covered';
+  } else if (state.luma < DARK_THRESHOLD) {
+    state.status = 'dark';
+  } else if (state.frozenSec >= FROZEN_THRESHOLD_SEC) {
+    state.status = 'frozen';
+  } else {
+    state.status = 'ok';
+  }
+
+  updateCard(state);
+}
+
+function updateCard(state) {
+  const card = document.querySelector(`[data-stream-id="${state.id}"]`);
+  if (!card) return;
+
+  const wasSelected = card.classList.contains('selected');
+  card.className = `stream-card ${state.status}${wasSelected ? ' selected' : ''}`;
+
+  const dotClass = {
+    initializing: 'dot-init',
+    loading:  'dot-loading',
+    ok:       'dot-ok',
+    covered:  'dot-covered',
+    frozen:   'dot-frozen',
+    dark:     'dot-dark',
+    error:    'dot-error',
+  }[state.status] || 'dot-init';
+
+  const statusLabel = {
+    initializing: 'Initializing',
+    loading:  'Loading',
+    ok:       'OK',
+    covered:  'COVERED',
+    frozen:   'FROZEN',
+    dark:     'DARK / MISSING',
+    error:    'Error',
+  }[state.status] || state.status;
+
+  card.querySelector('.status-dot').className = `status-dot ${dotClass}`;
+  card.querySelector('.status-text').textContent = statusLabel;
+  const activeStatus = state.status === 'ok' || state.status === 'covered' || state.status === 'frozen' || state.status === 'dark';
+  card.querySelector('.card-metrics').textContent = activeStatus
+    ? `luma=${state.luma.toFixed(0)} cover=${(state.coverRatio*100).toFixed(0)}% frozen=${state.frozenSec.toFixed(0)}s${state.recTime ? ' · ' + state.recTime : ''}`
+    : '';
+}
+
+// ── Reporting ─────────────────────────────────────────────────────────────────
+async function sendReport() {
+  if (!SESSION_ID) return;
+  const results = streamStates.map(s => ({
+    stream_id: s.id,
+    status: s.status,
+    cover_ratio: s.coverRatio,
+    frozen_sec: s.frozenSec,
+    luma: s.luma,
+  }));
+  try {
+    await fetch('/api/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: SESSION_ID, results }),
+    });
+    document.getElementById('last-report-label').textContent =
+      'Last report: ' + new Date().toLocaleTimeString();
+  } catch (e) { /* silent — will retry */ }
+}
+
+async function sendHeartbeat() {
+  if (!SESSION_ID) return;
+  try {
+    await fetch('/api/heartbeat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: SESSION_ID }),
+    });
+    document.getElementById('vol-indicator').classList.add('active');
+  } catch (e) {
+    document.getElementById('vol-indicator').classList.remove('active');
+  }
+}
+
+// ── Tab visibility ────────────────────────────────────────────────────────────
+let hiddenAt = null;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    hiddenAt = Date.now();
+  } else {
+    if (hiddenAt && Date.now() - hiddenAt > 5 * 60_000) {
+      // Reset diff state to avoid false freeze alerts after long background
+      for (const s of streamStates) {
+        s.lastFrameData = null;
+        s.lastChangeTime = null;
+        s.coverStartTime = null;
+      }
+    }
+    hiddenAt = null;
+  }
+});
+
+// ── Util ──────────────────────────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
