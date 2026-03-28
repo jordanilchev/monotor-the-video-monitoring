@@ -13,6 +13,9 @@ apps/
   detector/      Standalone single-stream freeze/cover detector
 ```
 
+![Volunteer monitoring page](docs/screenshot-volunteer.png)
+
+
 ```mermaid
 flowchart TD
     S[scraper\nPlaywright CLI] -->|streams.json| C[coordinator\nNode.js :3000]
