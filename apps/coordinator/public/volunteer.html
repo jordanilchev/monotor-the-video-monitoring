@@ -503,6 +503,15 @@ async function sendHeartbeat() {
   }
 }
 
+// ── Page unload — release all video network connections ───────────────────────
+window.addEventListener('pagehide', () => {
+  for (const s of streamStates) {
+    s.video.pause();
+    s.video.removeAttribute('src');
+    s.video.load();
+  }
+});
+
 // ── Tab visibility ────────────────────────────────────────────────────────────
 let hiddenAt = null;
 document.addEventListener('visibilitychange', () => {

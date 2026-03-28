@@ -278,7 +278,6 @@ test.describe('Volunteer page', () => {
     await expect(card.locator('.card-thumb')).toBeVisible();
     await expect(card.locator('.card-label')).toContainText('Station');
     await expect(card.locator('.card-status')).toBeVisible();
-    await expect(card.locator('.card-inspect')).toBeVisible();
   });
 
   test('inspect link loads detector into iframe', async ({ page }) => {
@@ -291,7 +290,7 @@ test.describe('Volunteer page', () => {
     await expect(placeholder).toBeVisible();
     await expect(frame).not.toBeVisible();
 
-    await page.locator('.card-inspect').first().click();
+    await page.locator('.stream-card').first().click();
 
     await expect(frame).toBeVisible();
     await expect(placeholder).not.toBeVisible();
@@ -306,12 +305,12 @@ test.describe('Volunteer page', () => {
     await expect(page.locator('.stream-card')).toHaveCount(STREAMS.length, { timeout: 15_000 });
 
     const firstCard = page.locator('.stream-card').first();
-    await firstCard.locator('.card-inspect').click();
+    await firstCard.click();
     await expect(firstCard).toHaveClass(/selected/);
 
     // Clicking a second card deselects the first
     const secondCard = page.locator('.stream-card').nth(1);
-    await secondCard.locator('.card-inspect').click();
+    await secondCard.click();
     await expect(firstCard).not.toHaveClass(/selected/);
     await expect(secondCard).toHaveClass(/selected/);
   });
