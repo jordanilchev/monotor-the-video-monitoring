@@ -184,7 +184,7 @@ async function runPool(items, worker, concurrency) {
       oikPages = await indexPage.evaluate(() =>
         Array.from(document.querySelectorAll('a.oik')).map(a => ({
           url:   a.href,
-          label: a.textContent.trim().replace(/\s+/g, ' '),
+          label: a.textContent.trim().replace(/\s+/g, ' ').replace(/(\d)([^\d\s])/g, '$1 $2'),
         }))
       );
       // Deduplicate by URL
