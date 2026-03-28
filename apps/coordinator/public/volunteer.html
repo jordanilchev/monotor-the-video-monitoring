@@ -37,45 +37,36 @@ header h1 { font-size: 15px; font-weight: 600; color: #fff; }
 #main-layout {
   display: flex;
   flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 
 #stream-panel {
-  width: clamp(300px, 55vw, 660px);
-  flex-shrink: 0;
-  overflow-y: auto;
+  flex: 0 0 min(55%, 660px);
+  min-width: 0;
+  overflow: hidden auto;
   border-right: 1px solid #2a2a2a;
 }
 
 #stream-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 8px;
   padding: 12px;
 }
 
 /* ── Responsive breakpoints ───────────────────────────────────────────────── */
-@media (max-width: 1024px) {
-  #stream-panel { width: clamp(280px, 48vw, 520px); }
-  #stream-grid  { grid-template-columns: repeat(2, 1fr); }
-}
-
 @media (max-width: 700px) {
   body { height: auto; overflow: auto; }
-  #main-layout { flex-direction: column; overflow: visible; }
+  #main-layout { flex-direction: column; overflow: visible; min-height: unset; }
   #stream-panel {
+    flex: none;
     width: 100%;
-    flex-shrink: unset;
+    overflow: visible;
     border-right: none;
     border-bottom: 1px solid #2a2a2a;
-    overflow-y: visible;
   }
-  #stream-grid { grid-template-columns: repeat(2, 1fr); }
   #inspect-panel { height: 60vh; flex-shrink: 0; }
-}
-
-@media (max-width: 420px) {
-  #stream-grid { grid-template-columns: 1fr; }
 }
 
 /* ── Inspect pane ─────────────────────────────────────────────────────────── */
