@@ -12,16 +12,6 @@
   --radius: 10px;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f1f5f9;
-    --surface: #ffffff;
-    --surface2: #f8fafc;
-    --border: #e2e8f0;
-    --text: #0f172a;
-    --text-muted: #64748b;
-  }
-}
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -91,31 +81,6 @@ footer {
 }
 #stream-url:focus { border-color: var(--blue); }
 
-.sample-url-row {
-  display: flex;
-  align-items: center;
-  gap: .4rem;
-  margin-top: .5rem;
-}
-.btn-sample {
-  padding: .15rem .4rem;
-  font-size: .8rem;
-  background: var(--surface2);
-  color: var(--text-muted);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  flex-shrink: 0;
-  line-height: 1;
-}
-.btn-sample:hover { color: var(--text); border-color: var(--blue); }
-.sample-url-label {
-  font-size: .75rem;
-  color: var(--text-muted);
-  font-family: monospace;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* Buttons */
 button {
@@ -269,4 +234,29 @@ button:disabled { opacity: .4; cursor: not-allowed; }
   header { padding: 1rem; }
   .input-row { flex-direction: column; }
   #stream-url { min-width: 0; }
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface2: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+  }
+
+  .status-ok      { background: #f0fdf4; border-color: #16a34a; color: #0f172a; }
+  .status-warn    { background: #fefce8; border-color: #ca8a04; color: #0f172a; }
+  .status-covered { background: #fef2f2; border-color: #dc2626; color: #0f172a; }
+  .status-frozen  { background: #fff7ed; border-color: #ea580c; color: #0f172a; }
+  .status-dark    { background: #eff6ff; border-color: #2563eb; color: #0f172a; }
+  .status-error   { background: #fef2f2; border-color: #fca5a5; color: #0f172a; }
+
+  .metric                { background: var(--surface); color: var(--text); }
+  .metric.breach-cover   { border-color: #f87171; background: #fef2f2; color: #0f172a; }
+  .metric.breach-frozen  { border-color: #fb923c; background: #fff7ed; color: #0f172a; }
+  .metric.breach-dark    { border-color: #60a5fa; background: #eff6ff; color: #0f172a; }
+
+  .log-entry.alert { background: #fef2f2; }
 }

@@ -29,16 +29,6 @@
         <button id="btn-start" class="btn-primary">Start Monitoring</button>
         <button id="btn-stop" class="btn-danger" disabled>Stop</button>
       </div>
-      <div class="sample-url-row">
-        <button id="btn-sample" class="btn-sample" title="Use sample URL">↗</button>
-        <span class="sample-url-label">https://archive.evideo.bg/le20260222/device-recordings/tour1/real/233900044/le20260222_real_102897_233900044_20260222_200022_96.mp4</span>
-      </div>
-    </section>
-
-    <!-- Stream Preview + Canvas (hidden) -->
-    <section class="card preview-section">
-      <video id="video" crossorigin="anonymous" muted autoplay playsinline></video>
-      <canvas id="canvas" width="320" height="180"></canvas>
     </section>
 
     <!-- Metrics Row -->
@@ -69,6 +59,12 @@
       </div>
     </section>
 
+    <!-- Stream Preview + Canvas (hidden) -->
+    <section class="card preview-section">
+      <video id="video" crossorigin="anonymous" muted autoplay playsinline></video>
+      <canvas id="canvas" width="320" height="180"></canvas>
+    </section>
+
     <!-- Config Panel -->
     <details class="card config-panel" id="config-panel">
       <summary>Configuration</summary>
@@ -76,8 +72,8 @@
         <label>Check Interval (s)
           <input type="number" id="cfg-interval" min="1" max="60" value="1">
         </label>
-        <label>Freeze Alert Threshold (min)
-          <input type="number" id="cfg-freeze-min" min="1" max="60" value="5">
+        <label>Freeze Alert Threshold (s)
+          <input type="number" id="cfg-freeze-min" min="30" max="3600" value="300">
         </label>
         <label>Motion Sensitivity (diff threshold)
           <input type="range" id="cfg-motion-threshold" min="1" max="50" value="5">

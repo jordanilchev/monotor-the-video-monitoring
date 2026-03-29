@@ -35,7 +35,7 @@ const cfgNotif       = document.getElementById('cfg-notif');
 
 // ── Constants ──────────────────────────────────────────────────────────────
 const DEFAULTS = {
-  interval: 1, freezeMin: 5, motionThreshold: 5,
+  interval: 1, freezeSec: 300, motionThreshold: 5,
   coverArea: 50, coverDuration: 30, coverVariance: 40,
   lowCpu: false, notif: false,
 };
@@ -76,7 +76,7 @@ function saveSettings() {
 function readSettings() {
   return {
     interval:        Number(cfgInterval.value),
-    freezeMin:       Number(cfgFreezeMin.value),
+    freezeSec:       Number(cfgFreezeMin.value),
     motionThreshold: Number(cfgMotion.value),
     coverArea:       Number(cfgCoverArea.value),
     coverDuration:   Number(cfgCoverDur.value),
@@ -88,7 +88,7 @@ function readSettings() {
 
 function applySettings(s) {
   cfgInterval.value  = s.interval;
-  cfgFreezeMin.value = s.freezeMin;
+  cfgFreezeMin.value = s.freezeSec;
   cfgMotion.value    = s.motionThreshold;
   cfgMotionVal.textContent = s.motionThreshold;
   cfgCoverArea.value = s.coverArea;
@@ -201,7 +201,7 @@ function checkFrame() {
   lastFrameData = new Uint8ClampedArray(data);
 
   const frozenMs  = lastChangeTime ? now - lastChangeTime : 0;
-  const frozenMin = frozenMs / 60000;
+  const frozenSec = frozenMs / 1000;
 
   // ── 3. Cover detection ───────────────────────────────────────────────────
   const coverRatio = computeCoverRatio(data, W, H, s.coverVariance);
@@ -218,13 +218,13 @@ function checkFrame() {
   mLuma.textContent      = luma.toFixed(1);
   mDiff.textContent      = diff !== null ? diff.toFixed(2) : '—';
   mCover.textContent     = (coverRatio * 100).toFixed(1) + '%';
-  mFrozen.textContent    = (frozenMs / 1000).toFixed(0) + 's';
+  mFrozen.textContent    = frozenSec.toFixed(0) + 's';
 
   // ── Metric card highlights ───────────────────────────────────────────────
   mLuma.closest('.metric').classList.toggle('breach-dark',   luma < 20);
   mCover.closest('.metric').classList.toggle('breach-cover', coverRatio >= coverAreaFrac);
   mDiff.closest('.metric').classList.toggle('breach-frozen', diff !== null && diff <= s.motionThreshold);
-  mFrozen.closest('.metric').classList.toggle('breach-frozen', frozenMin >= s.freezeMin);
+  mFrozen.closest('.metric').classList.toggle('breach-frozen', frozenSec >= s.freezeSec);
 
   const mediaTime = frameMediaTime !== null ? frameMediaTime : video.currentTime;
   const recStart  = parseRecordingStart(elUrl.value);
@@ -251,16 +251,16 @@ function checkFrame() {
       `Average luminance: ${luma.toFixed(1)} (threshold: 20)`);
     addLog(`NO SIGNAL — luminance ${luma.toFixed(1)}`, 'alert');
     sendNotif('🚨 No Signal', `Stream luminance dropped to ${luma.toFixed(1)}`);
-  } else if (frozenMin >= s.freezeMin) {
+  } else if (frozenSec >= s.freezeSec) {
     // FROZEN
     setStatus('frozen', '🥶', '🚨 FROZEN / NO MOVEMENT',
-      `No movement for ${frozenMin.toFixed(1)} min`);
-    addLog(`FROZEN — no movement for ${frozenMin.toFixed(1)} min`, 'alert');
-    sendNotif('🚨 Stream Frozen', `No movement detected for ${frozenMin.toFixed(1)} minutes`);
-  } else if (frozenMin > s.freezeMin * 0.7) {
+      `No movement for ${frozenSec.toFixed(0)}s`);
+    addLog(`FROZEN — no movement for ${frozenSec.toFixed(0)}s`, 'alert');
+    sendNotif('🚨 Stream Frozen', `No movement detected for ${frozenSec.toFixed(0)}s`);
+  } else if (frozenSec > s.freezeSec * 0.7) {
     // Approaching freeze threshold
     setStatus('warn', '⚠️', 'Approaching Freeze Threshold',
-      `No movement for ${frozenMin.toFixed(1)} min (threshold: ${s.freezeMin} min)`);
+      `No movement for ${frozenSec.toFixed(0)}s (threshold: ${s.freezeSec}s)`);
   } else {
     // OK
     setStatus('ok', '✅', 'Stream OK', `Last checked: ${new Date().toLocaleTimeString()}`);
@@ -391,10 +391,6 @@ video.addEventListener('ended', () => {
 btnStart.addEventListener('click', startMonitoring);
 btnStop.addEventListener('click', () => { stopMonitoring(); addLog('Monitoring stopped by user', 'info'); });
 
-document.getElementById('btn-sample').addEventListener('click', () => {
-  elUrl.value = document.querySelector('.sample-url-label').textContent.trim();
-  elUrl.focus();
-});
 
 elUrl.addEventListener('keydown', e => { if (e.key === 'Enter') startMonitoring(); });
 

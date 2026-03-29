@@ -5,11 +5,53 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stream Monitor</title>
 <style>
+:root {
+  --bg: #0d0d0d;
+  --surface: #1a1a1a;
+  --surface2: #111;
+  --border: #2a2a2a;
+  --text: #e0e0e0;
+  --text-muted: #888;
+  --text-dim: #ccc;
+  --text-metrics: #aaa;
+  --placeholder: #333;
+  --loading: #555;
+  --hg: #666;
+  --vol-off: #444;
+  --card-ok-border: #166534;   --card-ok-bg: #0a1a0a;
+  --card-cov-border: #991b1b;  --card-cov-bg: #1a0808;
+  --card-frz-border: #92400e;  --card-frz-bg: #1a0e00;
+  --card-drk-border: #1e3a5f;  --card-drk-bg: #080d1a;
+  --card-err-border: #4a1d1d;  --card-err-bg: #120808;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface2: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --text-dim: #374151;
+    --text-metrics: #6b7280;
+    --placeholder: #cbd5e1;
+    --loading: #94a3b8;
+    --hg: #9ca3af;
+    --vol-off: #cbd5e1;
+    --card-ok-border: #16a34a;   --card-ok-bg: #f0fdf4;
+    --card-cov-border: #dc2626;  --card-cov-bg: #fef2f2;
+    --card-frz-border: #d97706;  --card-frz-bg: #fff7ed;
+    --card-drk-border: #2563eb;  --card-drk-bg: #eff6ff;
+    --card-err-border: #f87171;  --card-err-bg: #fef2f2;
+  }
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
   font-family: system-ui, sans-serif;
-  background: #0d0d0d;
-  color: #e0e0e0;
+  background: var(--bg);
+  color: var(--text);
   height: 100vh;
   display: flex;
   flex-direction: column;
@@ -17,8 +59,8 @@ body {
 }
 
 header {
-  background: #1a1a1a;
-  border-bottom: 1px solid #2a2a2a;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   padding: 10px 16px;
   display: flex;
   align-items: center;
@@ -27,10 +69,10 @@ header {
   gap: 8px;
   flex-shrink: 0;
 }
-header h1 { font-size: 15px; font-weight: 600; color: #fff; }
-#status-bar { font-size: 12px; color: #888; display: flex; gap: 16px; flex-wrap: wrap; }
+header h1 { font-size: 15px; font-weight: 600; color: var(--text); }
+#status-bar { font-size: 12px; color: var(--text-muted); display: flex; gap: 16px; flex-wrap: wrap; }
 #status-bar span { display: flex; align-items: center; gap: 4px; }
-#vol-indicator { width: 8px; height: 8px; border-radius: 50%; background: #444; display: inline-block; }
+#vol-indicator { width: 8px; height: 8px; border-radius: 50%; background: var(--vol-off); display: inline-block; }
 #vol-indicator.active { background: #22c55e; }
 
 /* ── Two-pane layout ──────────────────────────────────────────────────────── */
@@ -45,7 +87,7 @@ header h1 { font-size: 15px; font-weight: 600; color: #fff; }
   flex: 0 0 min(55%, 660px);
   min-width: 0;
   overflow: hidden auto;
-  border-right: 1px solid #2a2a2a;
+  border-right: 1px solid var(--border);
 }
 
 #stream-grid {
@@ -64,7 +106,7 @@ header h1 { font-size: 15px; font-weight: 600; color: #fff; }
     width: 100%;
     overflow: visible;
     border-right: none;
-    border-bottom: 1px solid #2a2a2a;
+    border-bottom: 1px solid var(--border);
   }
   #inspect-panel { height: 60vh; flex-shrink: 0; }
 }
@@ -75,16 +117,15 @@ header h1 { font-size: 15px; font-weight: 600; color: #fff; }
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #111;
+  background: var(--surface2);
 }
-
 
 #inspect-placeholder {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #333;
+  color: var(--placeholder);
   font-size: 13px;
 }
 
@@ -97,8 +138,8 @@ header h1 { font-size: 15px; font-weight: 600; color: #fff; }
 
 /* ── Stream cards ─────────────────────────────────────────────────────────── */
 .stream-card {
-  background: #1a1a1a;
-  border: 1px solid #2a2a2a;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 8px 10px;
   display: flex;
@@ -106,11 +147,11 @@ header h1 { font-size: 15px; font-weight: 600; color: #fff; }
   gap: 4px;
   transition: border-color 0.3s;
 }
-.stream-card.ok     { border-color: #166534; background: #0a1a0a; }
-.stream-card.covered{ border-color: #991b1b; background: #1a0808; }
-.stream-card.frozen { border-color: #92400e; background: #1a0e00; }
-.stream-card.dark   { border-color: #1e3a5f; background: #080d1a; }
-.stream-card.error  { border-color: #4a1d1d; background: #120808; }
+.stream-card.ok      { border-color: var(--card-ok-border);  background: var(--card-ok-bg); }
+.stream-card.covered { border-color: var(--card-cov-border); background: var(--card-cov-bg); }
+.stream-card.frozen  { border-color: var(--card-frz-border); background: var(--card-frz-bg); }
+.stream-card.dark    { border-color: var(--card-drk-border); background: var(--card-drk-bg); }
+.stream-card.error   { border-color: var(--card-err-border); background: var(--card-err-bg); }
 .stream-card.selected { outline: 2px solid #3b82f6; outline-offset: -1px; }
 
 .card-thumb {
@@ -124,7 +165,7 @@ header h1 { font-size: 15px; font-weight: 600; color: #fff; }
 .card-label {
   font-size: 11px;
   font-weight: 600;
-  color: #ccc;
+  color: var(--text-dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -146,7 +187,7 @@ header h1 { font-size: 15px; font-weight: 600; color: #fff; }
 .status-dot {
   width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
 }
-.dot-init    { background: #444; }
+.dot-init    { background: var(--vol-off); }
 .dot-ok      { background: #22c55e; }
 .dot-covered { background: #ef4444; }
 .dot-frozen  { background: #f97316; }
@@ -154,7 +195,7 @@ header h1 { font-size: 15px; font-weight: 600; color: #fff; }
 .dot-error   { background: #6b7280; }
 .dot-loading { background: #a855f7; }
 
-.card-metrics { font-size: 12px; color: #aaa; }
+.card-metrics { font-size: 12px; color: var(--text-metrics); }
 
 .stream-card { cursor: pointer; }
 .stream-card:hover { border-color: #3b82f6 !important; }
@@ -174,7 +215,24 @@ header h1 { font-size: 15px; font-weight: 600; color: #fff; }
 #overlay button:hover { background: #1d4ed8; }
 #overlay.hidden { display: none; }
 
-#loading-msg { padding: 32px; text-align: center; color: #555; }
+#loading-msg { padding: 32px; text-align: center; color: var(--loading); }
+
+/* ── Hourglass icon ───────────────────────────────────────────────────────── */
+.hg-icon {
+  width: 9px;
+  height: 14px;
+  flex-shrink: 0;
+  overflow: visible;
+  color: var(--hg);
+}
+@keyframes hg-top {
+  from { transform: scaleY(1); }
+  to   { transform: scaleY(0); }
+}
+@keyframes hg-bot {
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+}
 </style>
 </head>
 <body>
@@ -210,6 +268,21 @@ header h1 { font-size: 15px; font-weight: 600; color: #fff; }
 <!-- Hidden canvas container -->
 <div id="canvas-container" style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden"></div>
 
+<!-- Hourglass symbol — defined once, reused via <use href="#hg"> -->
+<svg style="display:none" aria-hidden="true">
+  <symbol id="hg" viewBox="0 0 10 16">
+    <!-- frame: two triangles sharing a neck at (5,8) -->
+    <path d="M1 1.5 L9 1.5 L5 8 L9 14.5 L1 14.5 L5 8 Z"
+          fill="none" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round"/>
+    <!-- top sand: fills top chamber, anchored at neck so it drains downward -->
+    <polygon points="1.8,2 8.2,2 5,7.5" fill="#d97706"
+             style="transform-box:fill-box;transform-origin:center bottom;animation:hg-top 30s linear infinite"/>
+    <!-- bottom sand: fills bottom chamber, anchored at bottom so it fills upward -->
+    <polygon points="1.8,14 8.2,14 5,8.5" fill="#d97706"
+             style="transform-box:fill-box;transform-origin:center bottom;animation:hg-bot 30s linear infinite"/>
+  </symbol>
+</svg>
+
 <script src="detection-core.js"></script>
 <script>
 const DETECTOR_URL = '/inspect/';
@@ -230,6 +303,7 @@ const CANVAS_W = 320, CANVAS_H = 180;
 let SESSION_ID = null;
 let streamStates = [];
 let autoplayBlocked = false;
+let intervals = [];
 
 // ── Session init ──────────────────────────────────────────────────────────────
 async function init() {
@@ -268,10 +342,12 @@ async function init() {
     document.getElementById('overlay').classList.add('hidden');
   }
 
-  setInterval(checkAllStreams, CHECK_INTERVAL_MS);
-  setInterval(updateThumbnails, 1_000);
-  setInterval(sendReport, REPORT_INTERVAL_MS);
-  setInterval(sendHeartbeat, HEARTBEAT_INTERVAL_MS);
+  intervals.push(
+    setInterval(checkAllStreams, CHECK_INTERVAL_MS),
+    setInterval(updateThumbnails, 1_000),
+    setInterval(sendReport, REPORT_INTERVAL_MS),
+    setInterval(sendHeartbeat, HEARTBEAT_INTERVAL_MS)
+  );
 }
 
 document.getElementById('start-btn').addEventListener('click', () => {
@@ -327,6 +403,7 @@ function setupStream(stream) {
     <div class="card-label" title="${escHtml(stream.label)}">${escHtml(stream.label)}</div>
     <div class="card-status-row">
       <div class="card-status">
+        <svg class="hg-icon" aria-hidden="true"><use href="#hg"/></svg>
         <span class="status-dot dot-init"></span>
         <span class="status-text">initializing</span>
       </div>
@@ -335,6 +412,27 @@ function setupStream(stream) {
   `;
   state.thumbCanvas = card.querySelector('.card-thumb');
   state.thumbCtx    = state.thumbCanvas.getContext('2d');
+
+  // Draw placeholder until first real video frame arrives
+  (function(ctx, w, h) {
+    ctx.fillStyle = '#111';
+    ctx.fillRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2 - 6;
+    // Camera body
+    ctx.strokeStyle = '#666';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx - 22, cy - 12, 44, 26);
+    // Lens
+    ctx.beginPath();
+    ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+    ctx.stroke();
+    // Label
+    ctx.fillStyle = '#555';
+    ctx.font = '10px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('waiting for stream…', cx, cy + 20);
+  })(state.thumbCtx, 192, 108);
 
   card.addEventListener('click', function () {
     const t = Math.floor(state.video.currentTime) || 0;
@@ -504,13 +602,25 @@ async function sendHeartbeat() {
 }
 
 // ── Page unload — release all video network connections ───────────────────────
-window.addEventListener('pagehide', () => {
+function releaseAll() {
+  intervals.forEach(id => clearInterval(id));
+  intervals.length = 0;
+  // Clear iframe to drop any open proxy connection
+  const frame = document.getElementById('inspect-frame');
+  frame.src = '';
   for (const s of streamStates) {
-    s.video.pause();
-    s.video.removeAttribute('src');
-    s.video.load();
+    try {
+      s.video.pause();
+      // Set src to '' then load() to abort the network fetch.
+      s.video.src = '';
+      s.video.load();
+    } catch (e) { /* ignore */ }
   }
-});
+}
+// beforeunload fires synchronously before navigation — more reliable than
+// pagehide alone in Edge (which may defer pagehide via bfcache).
+window.addEventListener('beforeunload', releaseAll);
+window.addEventListener('pagehide', releaseAll);
 
 // ── Tab visibility ────────────────────────────────────────────────────────────
 let hiddenAt = null;
