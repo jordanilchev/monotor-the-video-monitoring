@@ -289,9 +289,10 @@ function startMonitoring() {
 }
 
 function loadStream(url) {
-  // Route archive.evideo.bg through the local CORS proxy so canvas.getImageData() works
-  if (/^https?:\/\/archive\.evideo\.bg/i.test(url)) {
-    url = 'http://localhost:8788' + url.replace(/^https?:\/\/[^/]+/, '');
+  // Route any absolute URL through the coordinator's same-origin /proxy/* so
+  // canvas.getImageData() works. Relative URLs (already proxied) pass through.
+  if (/^https?:\/\//i.test(url)) {
+    url = '/proxy' + url.replace(/^https?:\/\/[^/]+/, '');
   }
   const isHls = url.includes('.m3u8') || url.includes('hls');
 
